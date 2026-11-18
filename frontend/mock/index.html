@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知衡 · AIGC 内容版权比对与合规预检系统</title>
+<style>
+  :root{
+    --bg:#F4F6F9; --card:#FFFFFF; --line:#E6E9EF; --line2:#EFF1F5;
+    --ink:#16202E; --ink2:#5A6573; --ink3:#8B95A3;
+    --blue:#2F5BE7; --blue-soft:#EEF2FE;
+    --rd:#C9372E; --rd-bg:#F8D6D2;
+    --od:#BE6520; --od-bg:#FADFC5;
+    --yd:#A98200; --yd-bg:#F7E8B4;
+    --gn:#2E8B57; --gn-bg:#E6F4EC;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none}
+
+  /* ============ 顶栏 ============ */
+  .topbar{height:52px;background:#fff;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;padding:0 24px;gap:26px;position:sticky;top:0;z-index:20}
+  .logo{display:flex;align-items:center;gap:9px;cursor:pointer}
+  .logo .mark{width:26px;height:26px;border-radius:7px;
+    background:linear-gradient(135deg,#3B66F0,#1F3FB5);display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:12px;font-weight:700}
+  .logo .nm{font-size:14.5px;font-weight:700}
+  .nav{display:flex;gap:24px;margin-left:8px}
+  .nav a{font-size:13px;color:var(--ink2);text-decoration:none;padding:16px 0 14px;position:relative;cursor:pointer}
+  .nav a.on{color:var(--blue);font-weight:700}
+  .nav a.on:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--blue);border-radius:2px}
+  .topright{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .kbase{font-size:11.5px;color:var(--ink3);display:flex;align-items:center;gap:6px}
+  .kbase b{color:var(--ink);font-family:Consolas,monospace;font-size:12.5px;font-weight:700}
+  .dot-s{width:5px;height:5px;border-radius:50%;background:#27AE60;box-shadow:0 0 0 3px #E7F7EE}
+  .avatar{width:26px;height:26px;border-radius:50%;background:#DCE3F2;color:#41548A;
+    display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+  .screen{display:none}
+  .screen.on{display:block}
+
+  /* ============ 入口 ============ */
+  .entry{max-width:1040px;margin:0 auto;padding:56px 24px 40px}
+  .entry .kicker{font-size:12px;color:var(--blue);font-weight:700;letter-spacing:2px}
+  .entry h1{font-size:30px;font-weight:700;margin-top:10px;letter-spacing:.5px}
+  .entry .sub{font-size:13.5px;color:var(--ink2);margin-top:12px;line-height:1.9}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:32px}
+  .mode{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px;
+    text-align:left;transition:.18s;position:relative;
+    box-shadow:0 1px 2px rgba(22,32,46,.04),0 6px 18px -12px rgba(22,32,46,.18)}
+  .mode:hover{border-color:#C9D4F5;transform:translateY(-2px);
+    box-shadow:0 8px 24px -10px rgba(47,91,231,.28)}
+  .mode .ico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:18px;font-weight:700;margin-bottom:14px}
+  .mode.a .ico{background:var(--blue-soft);color:var(--blue)}
+  .mode.b .ico{background:#FDF0EE;color:var(--rd)}
+  .mode h3{font-size:17px;font-weight:700}
+  .mode .desc{font-size:12.5px;color:var(--ink2);line-height:1.85;margin-top:8px}
+  .mode .meta{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .mode .meta span{font-size:11px;color:var(--ink2);background:#F7F8FB;border:1px solid var(--line2);
+    border-radius:5px;padding:3px 8px}
+  .mode .go{margin-top:16px;font-size:12.5px;font-weight:700;color:var(--blue);
+    display:flex;align-items:center;gap:5px}
+  .entry .tip{margin-top:26px;font-size:11.5px;color:var(--ink3);line-height:1.8;
+    background:#fff;border:1px dashed #DCE2EC;border-radius:8px;padding:12px 14px}
+  .entry .tip b{color:var(--ink2)}
+
+  /* ============ 分析中 ============ */
+  .loading{max-width:600px;margin:0 auto;padding:130px 24px 60px;text-align:center}
+  .loading .ring{width:74px;height:74px;border-radius:50%;margin:0 auto 26px;
+    border:4px solid #E9EDF6;border-top-color:var(--blue);animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading h2{font-size:18px;font-weight:700}
+  .loading .fn{font-size:12.5px;color:var(--ink2);margin-top:8px}
+  .pbar{margin:30px auto 0;width:420px;height:6px;border-radius:3px;background:#E7EBF3;position:relative;overflow:hidden}
+  .pbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px;
+    background:linear-gradient(90deg,#5B84F5,#2F5BE7);transition:width .5s ease}
+  .stages{display:flex;justify-content:space-between;width:420px;margin:14px auto 0}
+  .stage{font-size:11px;color:var(--ink3)}
+  .stage.on{color:var(--blue);font-weight:700}
+
+  /* ============ 结果页 ============ */
+  .result{max-width:1360px;margin:0 auto;padding:16px 24px 40px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:11px;
+    box-shadow:0 1px 2px rgba(22,32,46,.04),0 6px 18px -12px rgba(22,32,46,.18)}
+
+  .verdict{display:flex;align-items:center;padding:16px 18px;gap:18px;flex-wrap:wrap}
+  .lamps{display:flex;flex-direction:column;gap:5px;align-items:center}
+  .lamp{width:15px;height:15px;border-radius:50%;background:#E6E9EF;transition:.2s}
+  .lamp.on{width:23px;height:23px}
+  .lamp.on.red{background:radial-gradient(circle at 34% 30%,#F26B5E,var(--rd));
+    box-shadow:0 0 0 4px rgba(201,55,46,.14),0 0 14px rgba(201,55,46,.55)}
+  .lamp.on.yellow{background:radial-gradient(circle at 34% 30%,#E8C25A,var(--yd));
+    box-shadow:0 0 0 4px rgba(169,130,0,.14),0 0 14px rgba(169,130,0,.5)}
+  .lamp.on.green{background:radial-gradient(circle at 34% 30%,#5FBF8B,var(--gn));
+    box-shadow:0 0 0 4px rgba(46,139,87,.14),0 0 14px rgba(46,139,87,.5)}
+  .vtxt{width:100px}
+  .vtxt .lv{font-size:19px;font-weight:700}
+  .vtxt .sub{font-size:10.5px;color:var(--ink3);margin-top:3px}
+  .vsep{width:1px;height:62px;background:var(--line2)}
+  .score{display:flex;align-items:baseline;gap:4px}
+  .score .n{font-size:46px;font-weight:800;letter-spacing:-1.5px;line-height:.95;font-family:"Segoe UI",sans-serif}
+  .score .u{font-size:12px;color:var(--ink3)}
+  .smeta{margin-left:12px}
+  .smeta .a{font-size:11px;color:var(--ink2);font-weight:700}
+  .gauge{width:150px;height:6px;border-radius:3px;background:#EDF0F5;position:relative;overflow:hidden;margin-top:6px}
+  .gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;transition:width .6s ease}
+  .smeta .b{font-size:10px;color:var(--ink3);margin-top:6px}
+  .tags{display:flex;flex-direction:column;gap:6px}
+  .tagrow{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px;white-space:nowrap}
+  .t-rd{background:var(--rd-bg);color:#8E2A23}
+  .t-od{background:var(--od-bg);color:#8A4513}
+  .t-yd{background:var(--yd-bg);color:#7A5E00}
+  .t-gy{background:#F1F3F7;color:var(--ink2);font-weight:400}
+  .trace{flex:1;min-width:220px;font-size:11px;color:var(--ink3);line-height:1.8}
+  .trace .k{color:var(--ink2)}
+  .trace b{color:var(--ink);font-weight:700}
+  .vacts{display:flex;flex-direction:column;gap:6px}
+  .btn{font-size:12.5px;padding:7px 14px;border-radius:7px;border:1px solid var(--line);
+    background:#fff;color:var(--ink2);white-space:nowrap}
+  .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;
+    box-shadow:0 2px 8px -2px rgba(47,91,231,.55)}
+
+  .row2{display:flex;gap:12px;margin-top:12px;flex-wrap:wrap}
+  .radar-card{flex:1 1 620px;display:flex;flex-direction:column}
+  .board-card{flex:1 1 460px;display:flex;flex-direction:column}
+  .card-hd{padding:12px 16px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:9px}
+  .card-hd .t{font-size:13.5px;font-weight:700}
+  .card-hd .s{font-size:10.5px;color:var(--ink3)}
+  .card-hd .r{margin-left:auto;font-size:10.5px;color:var(--ink3)}
+  .rb{display:flex;padding:6px 14px 14px 0;align-items:center;flex-wrap:wrap}
+  .rsvg{width:400px;flex:none}
+  .rside{flex:1;min-width:230px;padding:8px 10px 8px 16px}
+  .wt{display:flex;align-items:center;font-size:11.5px;padding:5px 6px;border-radius:5px}
+  .wt:nth-child(odd){background:#FAFBFD}
+  .wt .d{width:74px;font-weight:700;flex:none}
+  .wt .w{width:50px;color:var(--ink3);flex:none;font-size:10.5px}
+  .wt .barwrap{flex:1;height:5px;background:#EDF0F5;border-radius:3px;margin:0 10px;position:relative}
+  .wt .barwrap i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#94A6C8}
+  .wt .c{width:46px;text-align:right;font-weight:700;color:#2B4FCC;font-family:"Segoe UI",sans-serif}
+  .wt.sum{background:#F4F6FA;border:1px dashed #DCE2EC;margin-top:4px}
+
+  .bb{display:flex;gap:10px;padding:12px 14px 0;flex:1}
+  .tile{flex:1;border:1px solid var(--line);border-radius:9px;padding:10px 11px;display:flex;flex-direction:column}
+  .tile .lb{font-size:10.5px;color:var(--ink3)}
+  .tile .big{font-size:24px;font-weight:800;font-family:"Segoe UI",sans-serif;margin-top:5px;line-height:1.1}
+  .tile .big small{font-size:11px;font-weight:700;margin-left:2px}
+  .tile .cap{font-size:9.5px;color:var(--ink3);margin-top:3px;line-height:1.5}
+  .tile .judge{font-size:9.5px;color:var(--ink3);line-height:1.5;margin-top:auto;padding-top:8px;
+    border-top:1px dashed var(--line2);margin-bottom:8px}
+  .tile .judge b{color:var(--ink);font-weight:700}
+  .bare{height:7px;border-radius:4px;background:#EDF0F5;position:relative;overflow:hidden}
+  .bare i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+  .segs{display:flex;gap:3px}
+  .segs i{flex:1;height:7px;border-radius:3px;background:#EDF0F5}
+  .segs i.f{background:#BE6520}
+  .segs i.f3{background:#C9372E}
+  .mttl{display:flex;justify-content:space-between;font-size:9px;color:var(--ink3);margin-top:4px}
+  .adj{margin:10px 14px 12px;padding:8px 11px;background:#FAFBFD;border:1px solid var(--line2);
+    border-radius:7px;font-size:10.5px;color:var(--ink2);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .adj b{font-family:"Segoe UI",sans-serif;color:var(--ink);font-weight:700}
+  .adj .plus{color:var(--rd);font-weight:700}
+  .adj .minus{color:var(--gn);font-weight:700}
+  .adj .fin{font-size:13px;color:var(--rd);font-weight:800}
+
+  .detail{margin-top:12px;display:flex;flex-direction:column}
+  .tbl{padding:0 16px}
+  .th,.tr{display:flex;align-items:center;border-bottom:1px solid var(--line2)}
+  .th{height:30px;font-size:10.5px;color:var(--ink3)}
+  .tr{height:46px;font-size:11.5px;color:#414B59}
+  .tr:hover{background:#FAFBFD}
+  .c1{width:180px;flex:none;display:flex;align-items:center;gap:7px}
+  .c2{width:84px;flex:none}
+  .c3{width:78px;flex:none}
+  .c4{width:72px;flex:none}
+  .c5{width:88px;flex:none;text-align:right;padding-right:20px;font-weight:700;font-family:"Segoe UI",sans-serif}
+  .c6{flex:1;min-width:0;color:var(--ink3);font-size:11px}
+  .sw{width:6px;height:6px;border-radius:2px;flex:none}
+  .numv{font-family:"Segoe UI",sans-serif;font-weight:700;font-size:12px;color:var(--ink)}
+  .st{font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px}
+  .st.high{background:var(--rd-bg);color:#8E2A23}
+  .st.medium{background:var(--od-bg);color:#8A4513}
+  .st.low{background:#F1F3F7;color:var(--ink2)}
+  .plus{color:var(--rd)} .minus{color:var(--gn)}
+  .total{height:40px;display:flex;align-items:center;padding:0 16px;background:#FAFBFD;
+    border-top:1px solid var(--line);border-radius:0 0 11px 11px;font-size:11.5px;color:var(--ink2)}
+  .total .r{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--ink3);font-size:11px}
+  .total .fin{font-size:15px;font-weight:800;color:var(--rd);font-family:"Segoe UI",sans-serif}
+
+  /* ============ 占位页 ============ */
+  .placeholder{max-width:640px;margin:0 auto;padding:120px 24px;text-align:center}
+  .placeholder .ico{width:64px;height:64px;border-radius:16px;background:#fff;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 22px;color:var(--ink3)}
+  .placeholder h2{font-size:19px;font-weight:700}
+  .placeholder p{font-size:13px;color:var(--ink2);margin-top:10px;line-height:1.9}
+  .placeholder .back{margin-top:26px}
+
+  .foot{max-width:1360px;margin:0 auto;padding:0 24px 26px;font-size:10.5px;color:#AEB7C4;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo" onclick="go('entry')">
+    <div class="mark">知</div>
+    <div class="nm">知衡 · AIGC 内容版权比对与合规预检系统</div>
+  </div>
+  <div class="nav">
+    <a data-nav="entry" class="on" onclick="go('entry')">风险预检</a>
+    <a data-nav="marks" onclick="go('marks')">标记研判</a>
+    <a data-nav="report" onclick="go('report')">合规报告</a>
+  </div>
+  <div class="topright">
+    <div class="kbase"><span class="dot-s"></span>底库在线 <b>12,846</b> 部作品</div>
+    <div class="avatar">C</div>
+  </div>
+</div>
+
+<!-- ========== 1. 双模式入口 ========== -->
+<div class="screen on" id="screen-entry">
+  <div class="entry">
+    <div class="kicker">AIGC · 版权合规 · 发布前预检</div>
+    <h1>选择一种比对模式</h1>
+    <div class="sub">智能自查用于发布前的常规合规自检；定向对比用于对特定争议内容的深度核查。<br>
+      两种模式的版式与结果页面完全一致，只是比对范围不同。</div>
+
+    <div class="modes">
+      <button class="mode a" onclick="startTask('self_check')">
+        <div class="ico">◍</div>
+        <h3>智能自查模式</h3>
+        <div class="desc">提交单份待测内容，与后台知识产权底库进行全局检索与特征碰撞，
+          识别与现有受保护资产之间的潜在重合度。</div>
+        <div class="meta">
+          <span>1 份文件</span><span>比对全库 12,846 部</span><span>适用：发布前自检</span>
+        </div>
+        <div class="go">开始自查 →</div>
+      </button>
+
+      <button class="mode b" onclick="startTask('targeted')">
+        <div class="ico">⇄</div>
+        <h3>定向对比模式</h3>
+        <div class="desc">同步提交两份独立文件，阻断公共底库检索，仅在指定的两份文件之间进行
+          特征对齐与重合度计算。</div>
+        <div class="meta">
+          <span>2 份文件</span><span>不查底库</span><span>适用：争议内容核查</span>
+        </div>
+        <div class="go">开始对比 →</div>
+      </button>
+    </div>
+
+    <div class="tip">
+      <b>演示说明</b>　本次为第 1 周原型，点击任意模式将载入一份示例任务（公众号推文），
+      所有数据来自 <b>mock/precheck_text.json</b>，第 2 周替换为真实算法输出。
+    </div>
+  </div>
+</div>
+
+<!-- ========== 2. 分析中 ========== -->
+<div class="screen" id="screen-loading">
+  <div class="loading">
+    <div class="ring"></div>
+    <h2 id="ld-mode">正在比对</h2>
+    <div class="fn" id="ld-file">公众号推文_出租屋改造的7个细节.docx</div>
+    <div class="pbar"><i id="ld-bar"></i></div>
+    <div class="stages">
+      <span class="stage" data-stage="parsing">解析文件</span>
+      <span class="stage" data-stage="feature">提取特征</span>
+      <span class="stage" data-stage="matching">比对底库</span>
+      <span class="stage" data-stage="scoring">综合评分</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 3. 功能一结果 ========== -->
+<div class="screen" id="screen-result">
+  <div class="result">
+
+    <div class="card verdict">
+      <div class="lamps">
+        <div class="lamp" id="lamp-red"></div>
+        <div class="lamp" id="lamp-yellow"></div>
+        <div class="lamp" id="lamp-green"></div>
+      </div>
+      <div class="vtxt">
+        <div class="lv" id="v-level">高风险</div>
+        <div class="sub" id="v-range">75–100 分区间</div>
+      </div>
+      <div class="vsep"></div>
+      <div class="score">
+        <div class="n" id="v-score">82</div>
+        <div class="u">/100</div>
+      </div>
+      <div class="smeta">
+        <div class="a">综合风险分数</div>
+        <div class="gauge"><i id="v-gauge"></i></div>
+        <div class="b">绿 0–39　黄 40–74　红 75–100</div>
+      </div>
+      <div class="vsep"></div>
+      <div class="tags" id="v-tags"></div>
+      <div class="vsep"></div>
+      <div class="trace" id="v-trace"></div>
+      <div class="vacts">
+        <button class="btn pri" onclick="go('report')">生成合规报告</button>
+        <button class="btn" onclick="go('entry')">重新预检</button>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="card radar-card">
+        <div class="card-hd">
+          <div class="t">相似度雷达图</div>
+          <div class="s" id="radar-sub">文本模态</div>
+          <div class="r">中心为加权综合相似度</div>
+        </div>
+        <div class="rb">
+          <div class="rsvg" id="radar"></div>
+          <div class="rside" id="rside"></div>
+        </div>
+      </div>
+
+      <div class="card board-card">
+        <div class="card-hd">
+          <div class="t">防伪与合规看板</div>
+          <div class="s">用于调整综合风险评级</div>
+        </div>
+        <div class="bb" id="board"></div>
+        <div class="adj" id="adj"></div>
+      </div>
+    </div>
+
+    <div class="card detail">
+      <div class="card-hd">
+        <div class="t">维度明细</div>
+        <div class="s">逐项数值、状态与扣分依据</div>
+        <div class="r" style="color:#2B4FCC;font-weight:700">查看逐条研判 →</div>
+      </div>
+      <div class="tbl">
+        <div class="th">
+          <div class="c1">项目</div><div class="c2">分类</div><div class="c3">数值</div>
+          <div class="c4">状态</div><div class="c5">风险贡献</div><div class="c6">判定依据</div>
+        </div>
+        <div id="details"></div>
+      </div>
+      <div class="total">
+        <div>合计 · <span id="t-count">7</span> 项指标</div>
+        <div class="r">
+          <span id="t-formula"></span>
+          <span class="fin" id="t-score">82</span>
+          <span>／ 100</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== 4. 占位页 ========== -->
+<div class="screen" id="screen-marks">
+  <div class="placeholder">
+    <div class="ico">▤</div>
+    <h2>功能二 · 多维标记与研判</h2>
+    <p>该页面在第 3 周开发。<br>届时接收 A、B 提供的坐标与时间戳，在原文上打彩色标记。</p>
+    <div class="back"><button class="btn" onclick="go('entry')">← 返回</button></div>
+  </div>
+</div>
+
+<div class="screen" id="screen-report">
+  <div class="placeholder">
+    <div class="ico">▯</div>
+    <h2>功能三 · 合规报告生成</h2>
+    <p>该页面在第 3 周开发。<br>将自动生成 PDF，附带 SHA-256 哈希值与时间戳。</p>
+    <div class="back"><button class="btn" onclick="go('entry')">← 返回</button></div>
+  </div>
+</div>
+
+<div class="foot">第 1 周原型 · 数据来自 mock · 知衡 AIGC 版权合规预检系统</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
