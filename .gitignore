@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+dist/
+*.index
+*.bin
+*.pt
+*.onnx
+/data/
+/uploads/
+.env
+*.log
+.DS_Store
+.idea/
+.vscode/
