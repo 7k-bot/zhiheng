@@ -1,0 +1,17 @@
+{
+  "modality": "image",
+  "file_id": "f_0002",
+  "dimensions": { "character_image": 0.91, "pose": 0.77, "color_style": 0.64, "text_logo": 0.88 },
+  "hits": [
+    { "id": "h_1", "dim": "character_image", "bbox": [121, 167, 194, 212], "similarity": 0.91,
+      "ref_work_id": "kb_2001", "ref_title": "星星兔 · 秋日", "snippet": "角色头部：耳形与眼部比例一致" },
+    { "id": "h_2", "dim": "text_logo", "bbox": [72, 430, 292, 46], "similarity": 0.88,
+      "ref_work_id": "kb_2001", "snippet": "底部字标 MOMO TEA 字形接近" },
+    { "id": "h_3", "dim": "color_style", "bbox": [22, 26, 392, 484], "similarity": 0.64,
+      "ref_work_id": "kb_2001", "snippet": "整幅版面与暖色系同构" }
+  ],
+  "ai_generated_prob": 0.12,
+  "commercial_level": "low",
+  "originality": 0.74,
+  "meta": { "model": "fixture(待 B 替换)", "cost_ms": 890 }
+}

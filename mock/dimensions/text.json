@@ -1,0 +1,28 @@
+{
+  "modality": "text",
+  "file_id": "f_0001",
+  "dimensions": { "plot": 0.82, "character": 0.64, "term": 0.71, "style": 0.88 },
+  "hits": [
+    { "id": "h_1", "dim": "style", "para": 2, "char_start": 12, "char_end": 86, "similarity": 0.92,
+      "ref_work_id": "kb_1001", "ref_title": "出租屋改造，我花了3000块",
+      "snippet": "很多博主都在说，出租屋改造的核心是“低成本高质感”……" },
+    { "id": "h_2", "dim": "style", "para": 3, "char_start": 0, "char_end": 55, "similarity": 0.68,
+      "ref_work_id": "kb_1001", "snippet": "先说墙面。房东不让刷漆的话……" },
+    { "id": "h_3", "dim": "term", "para": 4, "char_start": 0, "char_end": 72, "similarity": 0.74,
+      "ref_work_id": "kb_1001", "snippet": "“奶油风＋微水泥＋无主灯”这三个词……" },
+    { "id": "h_4", "dim": "plot", "para": 5, "char_start": 0, "char_end": 76, "similarity": 0.88,
+      "ref_work_id": "kb_1001", "snippet": "第 4 个细节是灯光分层……" },
+    { "id": "h_5", "dim": "term", "para": 6, "char_start": 0, "char_end": 62, "similarity": 0.81,
+      "ref_work_id": "kb_1001", "snippet": "第 6 个细节是收纳。“藏八露二”……" },
+    { "id": "h_6", "dim": "character", "para": 8, "char_start": 0, "char_end": 55, "similarity": 0.62,
+      "ref_work_id": "kb_1001", "snippet": "作为一个从业八年的室内设计师……" },
+    { "id": "h_7", "dim": "style", "para": 9, "char_start": 0, "char_end": 40, "similarity": 1.0,
+      "ref_work_id": "kb_1001", "snippet": "家是生活的容器，也是情绪的解药……" },
+    { "id": "h_8", "dim": "character", "para": 10, "char_start": 0, "char_end": 48, "similarity": 0.55,
+      "ref_work_id": "kb_1001", "snippet": "所以如果预算允许，我真心建议一次到位……" }
+  ],
+  "ai_generated_prob": 0.87,
+  "commercial_level": "high",
+  "originality": 0.28,
+  "meta": { "model": "fixture(待 A 替换)", "cost_ms": 320 }
+}

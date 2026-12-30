@@ -1,8 +1,9 @@
 """
 知衡 · 所有对外接口（成员 C）
 
-第 1 周的状态：接口全部存在，返回的是 mock 数据。
-第 2 周把 _mock_precheck() 换成真实的算法调用即可，接口形状不变。
+第 2 周的状态：功能一已接真实链路——
+    provider（A/B 模块 或 fixture）→ rules（标签/明细）→ scoring（打分）→ 响应
+接口形状与 v1.0 契约完全一致，前端不用改。
 
 启动后打开 http://127.0.0.1:8000/docs 可以看到自动生成的接口文档。
 """
@@ -17,7 +18,7 @@ from typing import Dict, List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app.core import scoring
+from app.core import orchestrator, scoring
 
 # 项目根目录：backend/app/api/routes.py -> 上溯 3 层到 zhiheng/
 ROOT = Path(__file__).resolve().parents[3]
@@ -63,14 +64,6 @@ class ReportIn(BaseModel):
 # ============================================================
 def _new_id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:8]}"
-
-
-def _mock_precheck() -> dict:
-    """读取 mock 数据。第 2 周替换成真实算法结果。"""
-    if MOCK_FILE.exists():
-        with open(MOCK_FILE, encoding="utf-8") as f:
-            return json.load(f)
-    raise HTTPException(status_code=503, detail="mock 数据缺失")
 
 
 def _simulate_progress(task_id: str):
@@ -162,7 +155,7 @@ def get_task(task_id: str):
 # ============================================================
 # 5. 功能一结果
 # ============================================================
-@router.get("/tasks/{task_id}/precheck", summary="获取功能一结果")
+@router.get("/tasks/{task_id}/precheck", summary="获取功能一结果（第 2 周：真实链路）")
 def get_precheck(task_id: str):
     t = TASKS.get(task_id)
     if not t:
@@ -172,21 +165,17 @@ def get_precheck(task_id: str):
         raise HTTPException(status_code=409, detail={"error": {"code": "TASK_NOT_READY",
                                                               "message": "任务尚未完成", "detail": None}})
 
-    data = _mock_precheck()
-    data["task_id"] = task_id
-    data["mode"] = t["mode"]
+    # 取任务关联的文件记录
+    files = [FILES[fid] for fid in t["file_ids"] if fid in FILES]
+    if not files:
+        # 容错：没走上传、直接建任务的情况
+        files = [{"file_id": t["file_ids"][0], "filename": "未命名文件",
+                  "modality": "text", "char_count": 0}]
 
-    # 演示评分模块也是真的在算：用 mock 里的维度重算一遍，和写死的值对齐
-    recalc = scoring.score_all(
-        modality=data["radar"]["modality"],
-        dimensions={d["key"]: d["value"] for d in data["radar"]["dims"]},
-        ai_generated_prob=data["board"]["ai_generated_prob"],
-        commercial_level=data["board"]["commercial_level"],
-        originality=data["board"]["originality"],
-    )
-    data["score"] = recalc["score"]
-    data["level"] = recalc["level"]
-    data["level_label"] = recalc["level_label"]
+    # 第 2 周核心：走编排层，不再返回写死的 mock
+    data = orchestrator.run_precheck(files, mode=t["mode"])
+    data["task_id"] = task_id
+    data["created_at"] = t["updated_at"]
     return data
 
 

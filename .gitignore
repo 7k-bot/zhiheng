@@ -1,17 +1,43 @@
+# ---- Python ----
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+env/
+.pytest_cache/
+
+# ---- Node / 前端 ----
 node_modules/
 dist/
+.vite/
+
+# ---- 数据与模型（绝对不要提交）----
 *.index
 *.bin
 *.pt
+*.pth
 *.onnx
+*.h5
+*.ckpt
 /data/
+/datasets/
+*.faiss
+
+# ---- 上传的测试文件 ----
 /uploads/
-.env
+/tmp/
 *.log
+
+# ---- 密钥与本地配置 ----
+.env
+.env.*
+!.env.example
+config.local.*
+
+# ---- 操作系统 / 编辑器 ----
 .DS_Store
+Thumbs.db
+desktop.ini
 .idea/
 .vscode/
+*.swp

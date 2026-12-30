@@ -1,0 +1,19 @@
+{
+  "modality": "video",
+  "file_id": "f_0003",
+  "dimensions": { "shot_reuse": 0.96, "person": 0.89, "dialogue": 0.78, "voiceprint": 0.82, "story": 0.67 },
+  "hits": [
+    { "id": "h_1", "dim": "shot_reuse", "start": 24.0, "end": 41.0, "similarity": 0.96,
+      "ref_work_id": "kb_3001", "ref_title": "看房日记 EP12", "snippet": "该区间画面逐帧高度一致" },
+    { "id": "h_2", "dim": "person", "bbox": [276, 62, 118, 132], "start": 65.0, "end": 88.0, "similarity": 0.89,
+      "ref_work_id": "kb_3001", "snippet": "面部区域存在换脸痕迹" },
+    { "id": "h_3", "dim": "voiceprint", "start": 112.0, "end": 126.0, "similarity": 0.82,
+      "ref_work_id": "kb_3001", "snippet": "声纹匹配同一说话人" },
+    { "id": "h_4", "dim": "story", "start": 0.0, "end": 192.0, "similarity": 0.67,
+      "ref_work_id": "kb_3001", "snippet": "口播称实地拍摄，画面实为素材拼接" }
+  ],
+  "ai_generated_prob": 0.61,
+  "commercial_level": "medium",
+  "originality": 0.41,
+  "meta": { "model": "fixture(待 B 替换)", "cost_ms": 4200 }
+}

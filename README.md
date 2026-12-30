@@ -61,6 +61,33 @@ python -m uvicorn main:app --reload --port 8000
 每周六（含当天）前：代码推到 GitHub，群里发运行截图或录屏。
 
 - [x] 第 1 周：接口定义 + 全面并行开发
-- [ ] 第 2 周：真实数据替换假数据，打通功能一
+- [x] 第 2 周：真实数据替换假数据，打通功能一
 - [ ] 第 3 周：标签分析与功能二、三闭环
 - [ ] 第 4 周：全链路联调与部署
+
+## 第 2 周做了什么（C）
+
+功能一不再是"返回写死的 JSON"，而是真的走了一条流水线：
+
+```
+A/B 的特征模块(或样例) → rules 规则引擎 → scoring 打分 → 接口
+   provider.py            rules.py        scoring.py   routes.py
+                          orchestrator.py 负责串起来
+```
+
+| 文件 | 作用 |
+|---|---|
+| `app/core/orchestrator.py` | 编排层：拉特征 → 打标签 → 算分 → 组装响应 |
+| `app/core/rules.py` | 规则引擎：维度值 → 状态 / 标签 / 判定依据 |
+| `app/core/provider.py` | 适配层：A/B 写了就用真的，没写就退回 `mock/dimensions/*.json` |
+| `backend/tests/test_pipeline.py` | 一条命令验证全链路 |
+
+跑测试：
+
+```bash
+cd backend
+python -m tests.test_pipeline
+```
+
+> A、B 交付后，`provider.py` 会自动切到他们的实现，**C 这边一行都不用改**。
+> 想看当前用的是真模块还是样例，看接口返回里的 `_source` 字段。

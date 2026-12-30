@@ -62,8 +62,11 @@ function startTask(mode) {
     setTimeout(function () { setProgress(s[1], s[2]); }, s[0]);
   });
   setTimeout(function () {
-    renderResult(loadMock(mode));
-    go('result');
+    // 第 2 周：数据优先从后端要，连不上才用本地假数据（见 api.js）
+    resolveData(mode).then(function (d) {
+      renderResult(d);
+      go('result');
+    });
   }, 3750);
 }
 
@@ -84,6 +87,13 @@ function renderResult(d) {
   renderAdjust(d.adjustments);
   renderDetails(d.details);
   renderTotal(d);
+
+  // 页脚标明这次数据是从后端来的还是本地兜底的（自检用）
+  var foot = document.getElementById('foot');
+  if (foot) {
+    foot.textContent = '第 2 周 · 数据源：' + (d.__backend || '本地假数据') +
+      ' · 知衡 AIGC 版权合规预检系统';
+  }
 }
 
 /* ---------- ① 顶部结论区 ---------- */
@@ -108,18 +118,19 @@ function renderVerdict(d) {
   g.style.width = d.score + '%';
   g.style.background = 'linear-gradient(90deg,#E7A27C,' + color + ')';
 
-  // 标签
+  // 标签（数量随模态变化，不写死 3 个）
   var tags = document.getElementById('v-tags');
-  var cls = d.level === 'red' ? 't-rd' : (d.level === 'yellow' ? 't-yd' : 't-od');
-  tags.innerHTML =
-    '<div class="tagrow">' +
-      '<span class="tag ' + cls + '">' + d.tags_label[0] + '</span>' +
-      '<span class="tag t-od">' + d.tags_label[1] + '</span>' +
-    '</div>' +
-    '<div class="tagrow">' +
-      '<span class="tag t-yd">' + d.tags_label[2] + '</span>' +
-      '<span class="tag t-gy">' + (d.board.exemption_applied ? '已触发二创豁免' : '未触发二创豁免') + '</span>' +
-    '</div>';
+  var labels = d.tags_label || [];
+  var clsMap = ['t-rd', 't-od', 't-yd'];
+  var rows = [[], []];
+  labels.forEach(function (t, i) {
+    rows[i < 2 ? 0 : 1].push('<span class="tag ' + (clsMap[i] || 't-gy') + '">' + t + '</span>');
+  });
+  rows[1].push('<span class="tag t-gy">' +
+    (d.board && d.board.exemption_applied ? '已触发二创豁免' : '未触发二创豁免') + '</span>');
+  tags.innerHTML = rows.map(function (r) {
+    return '<div class="tagrow">' + r.join('') + '</div>';
+  }).join('');
 
   // 溯源
   var isSelf = d.mode === 'self_check';
